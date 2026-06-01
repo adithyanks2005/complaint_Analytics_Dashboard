@@ -1,0 +1,33 @@
+[theme]
+# Theme configuration for Streamlit
+primaryColor = "#FF6B6B"
+backgroundColor = "#0E1117"
+secondaryBackgroundColor = "#161B22"
+textColor = "#C9D1D9"
+font = "sans serif"
+
+# Server configuration
+[server]
+headless = true
+port = 8501
+enableXsrfProtection = true
+maxUploadSize = 200
+enableCORS = true
+
+# Browser configuration
+[browser]
+gatherUsageStats = false
+serverAddress = "localhost"
+
+# Logger configuration
+[logger]
+level = "info"
+
+# Client configuration
+[client]
+showErrorDetails = false
+toolbarMode = "viewer"
+
+# Advanced settings
+[client.showErrorDetails]
+expanded = false
