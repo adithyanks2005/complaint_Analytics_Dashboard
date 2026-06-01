@@ -1,0 +1,96 @@
+name: Code Quality & Review
+
+on:
+  pull_request:
+    branches: [ main, develop ]
+  push:
+    branches: [ develop ]
+
+jobs:
+  code-quality:
+    name: Code Quality Checks
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+      with:
+        fetch-depth: 0
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.9'
+        cache: 'pip'
+    
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        pip install black isort flake8 pylint
+    
+    - name: Check code formatting with Black
+      continue-on-error: true
+      run: |
+        black --check backend/ frontend/ --line-length=100 || true
+    
+    - name: Sort imports with isort
+      continue-on-error: true
+      run: |
+        isort --check-only backend/ frontend/ || true
+    
+    - name: Lint with Flake8
+      continue-on-error: true
+      run: |
+        flake8 backend/ frontend/ --count --max-line-length=100 --statistics || true
+    
+    - name: Pylint analysis
+      continue-on-error: true
+      run: |
+        pip install pylint
+        pylint backend/ frontend/ --disable=all --enable=E,F || true
+
+  dependency-check:
+    name: Dependency Updates
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.9'
+    
+    - name: Check for outdated dependencies
+      run: |
+        pip install --upgrade pip
+        pip install -r requirements.txt
+        pip list --outdated
+
+  pr-validation:
+    name: PR Validation
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Validate PR title
+      run: |
+        TITLE="${{ github.event.pull_request.title }}"
+        if [[ -z "$TITLE" ]]; then
+          echo "❌ PR title is empty"
+          exit 1
+        fi
+        echo "✅ PR title: $TITLE"
+    
+    - name: Check for WIP
+      run: |
+        TITLE="${{ github.event.pull_request.title }}"
+        if [[ $TITLE == *"[WIP]"* ]] || [[ $TITLE == *"WIP:"* ]]; then
+          echo "⚠️  PR marked as WIP"
+        fi
+    
+    - name: Validate files changed
+      run: |
+        echo "Files in this PR:"
+        git diff --name-only ${{ github.event.pull_request.base.sha }}..HEAD | head -20

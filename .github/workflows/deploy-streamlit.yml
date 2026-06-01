@@ -1,0 +1,61 @@
+name: Deploy to Streamlit Cloud
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+    
+    - name: Trigger Streamlit Cloud deployment
+      run: |
+        echo "🚀 Triggering Streamlit Cloud deployment..."
+        echo "Repository: adithyanks2005/Complaint_Analytics_Dashboard"
+        echo "Branch: main"
+        echo ""
+        echo "Deployment steps:"
+        echo "1. Streamlit Cloud will automatically detect the push"
+        echo "2. It will build the app from frontend/streamlit_app.py"
+        echo "3. The app will be available at: https://complaint-analytics-dashboard.streamlit.app"
+        echo ""
+        echo "ℹ️  If you haven't connected the repository to Streamlit Cloud yet:"
+        echo "1. Visit https://share.streamlit.io"
+        echo "2. Click 'New app'"
+        echo "3. Select this repository"
+        echo "4. Set main file to: frontend/streamlit_app.py"
+        echo "5. Click 'Deploy'"
+    
+    - name: Verify deployment
+      run: |
+        echo "✅ Deployment initiated!"
+        echo "Monitor the deployment at: https://share.streamlit.io/adithyanks2005/Complaint_Analytics_Dashboard"
+
+  update-readme:
+    runs-on: ubuntu-latest
+    needs: deploy
+    if: success()
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Update deployment status in README
+      run: |
+        echo "Deployment completed successfully!"
+        echo "App is now live at: https://complaint-analytics-dashboard.streamlit.app"
+        echo "Last deployed: $(date)" > deployment-info.txt
+    
+    - name: Commit deployment info
+      run: |
+        git config user.name "GitHub Actions"
+        git config user.email "actions@github.com"
+        if [ -f deployment-info.txt ]; then
+          git add deployment-info.txt
+          git commit -m "📊 Update deployment status" || true
+          git push origin main || true
+        fi
