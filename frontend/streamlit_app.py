@@ -1,6 +1,7 @@
 """
 Complaint Analytics Dashboard - Streamlit Frontend
 Uses Supabase when configured, with SQLite as the local fallback
+Production-ready with security enhancements and error handling
 """
 from __future__ import annotations
 
@@ -35,6 +36,13 @@ from backend.database import (
 from backend.pincode_lookup import (
     get_location_from_pincode,
 )
+from config import get_safe_config, is_secure_mode, get_credentials, is_notification_enabled
+from logger_util import log_user_action, log_error, log_warning
+from utils import (
+    is_valid_contact, is_valid_pincode, validate_file_upload,
+    sanitize_input, truncate_text, format_date, format_number,
+    safe_execute, ValidationError
+)
 
 # ── Notification helper ────────────────────────────────────────────────────────
 try:
@@ -43,12 +51,11 @@ try:
 except Exception:
     _NOTIFIER_AVAILABLE = False
 
+# Load configuration
+_CONFIG = get_safe_config()
+
 # ── Paths ──────────────────────────────────────────────────────────────────────
 # Resolve data/ folder regardless of where Streamlit launches the script from.
-# Candidates in priority order:
-#   1. <repo_root>/data/  (local: frontend/streamlit_app.py → parent.parent)
-#   2. data/ relative to cwd (Streamlit Cloud runs from repo root)
-#   3. /tmp/  (Vercel / read-only filesystems)
 def _find_data_dir() -> Path:
     candidates = [
         Path(__file__).resolve().parent.parent / "data",  # local
@@ -57,7 +64,6 @@ def _find_data_dir() -> Path:
     for c in candidates:
         if c.exists():
             return c
-    # None found — use first candidate and create it
     candidates[0].mkdir(parents=True, exist_ok=True)
     return candidates[0]
 
@@ -70,8 +76,8 @@ UPLOAD_DIR = DATA_DIR / "uploads"
 DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
-ADMIN_USERNAME = "admin"
-ADMIN_PASSWORD = "admin123"
+# Get credentials from secure config
+ADMIN_USERNAME, ADMIN_PASSWORD = get_credentials()
 GENERIC_AREA_LABELS = {
     "Central Zone",
     "East Zone",
