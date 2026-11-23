@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import sqlite3
 import os
+from contextlib import contextmanager
 from pathlib import Path
 from threading import Lock
 
@@ -61,7 +62,7 @@ class DuplicateComplaintError(Exception):
 
 def using_supabase() -> bool:
     """Return True when the app should use the shared Supabase backend."""
-    return bool(SUPABASE_URL and SUPABASE_KEY)
+    return bool(SUPABASE_URL and SUPABASE_URL.strip() and SUPABASE_KEY and SUPABASE_KEY.strip())
 
 
 def get_supabase_client():
@@ -90,6 +91,7 @@ def _is_duplicate_error(exc: Exception) -> bool:
 
 def generate_next_id() -> str:
     """Return the next continuous complaint ID using the highest existing number."""
+    init_db()
     with get_connection() as conn:
         rows = conn.execute("SELECT id FROM complaints").fetchall()
         highest = 0
@@ -114,14 +116,21 @@ def generate_next_id_supabase() -> str:
     return f"CMP-{highest + 1:03d}"
 
 
-
-def get_connection() -> sqlite3.Connection:
-    """Return a thread-safe SQLite connection with WAL mode and Row factory."""
-    connection = sqlite3.connect(DB_PATH, check_same_thread=False)
+@contextmanager
+def get_connection():
+    """Return a thread-safe SQLite connection context with WAL mode that closes on exit."""
+    connection = sqlite3.connect(DB_PATH, check_same_thread=False, timeout=20.0)
     connection.row_factory = sqlite3.Row
     connection.execute("PRAGMA journal_mode=WAL")
     connection.execute("PRAGMA synchronous=NORMAL")
-    return connection
+    try:
+        yield connection
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
 
 
 def init_db() -> None:
@@ -240,8 +249,9 @@ def migrate_schema(connection: sqlite3.Connection) -> None:
 
 
 def seed_complaints(connection: sqlite3.Connection) -> None:
-    df = pd.read_csv(CSV_PATH)
-    df.to_sql("complaints", connection, if_exists="append", index=False)
+    if CSV_PATH.exists():
+        df = pd.read_csv(CSV_PATH)
+        df.to_sql("complaints", connection, if_exists="append", index=False)
 
 
 def read_complaints_df() -> pd.DataFrame:

@@ -1,4 +1,8 @@
-# Complaint Analytics Dashboard 📊
+# Complaint Analytics Dashboard
+
+## 🚀 Quick Deploy to Streamlit Cloud
+
+[![Deploy to Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://share.streamlit.io) 📊
 ![CI](https://github.com/adithyanks2005/Complaint_Analytics_Dashboard/actions/workflows/ci.yml/badge.svg) ![Docker](https://ghcr-badge.egpl.io/adithyanks2005/complaint-dashboard)
 
 ![Dashboard UI Mockup](file:///C:/Users/adith/.gemini/antigravity-ide/brain/a3f07fd0-16a1-4c6b-85c3-d5c843a4a95f/dashboard_ui_mockup_1780164687369.png)

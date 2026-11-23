@@ -297,37 +297,38 @@ DISTRICT_MAPPING = {
     "guwahati": "Kamrup Metro",
 }
 
+
 def get_location_from_pincode(pincode: str) -> dict | None:
     """
     Retrieve location details for a given pincode.
     First checks local static database, then falls back to the public Postal PIN Code API
     to support all pincodes and states across India.
-    
+
     Args:
         pincode: 6-digit Indian pincode
-        
+
     Returns:
         Dictionary with state, district, municipality, village if found, else None
     """
     if not pincode:
         return None
-    
+
     pincode_cleaned = pincode.strip()
     # 1. Local static lookup
     local_data = PINCODE_DATABASE.get(pincode_cleaned)
     if local_data:
         return local_data
-        
+
     # 2. Free Indian Postal PIN Code API Fallback
     try:
         import requests
         import urllib3
         # Disable warnings for expired SSL certificates commonly encountered on government/free APIs
         urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
-        
+
         url = f"https://api.postalpincode.in/pincode/{pincode_cleaned}"
         headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
         }
         response = requests.get(url, headers=headers, verify=False, timeout=5.0)
         if response.status_code == 200:
@@ -341,14 +342,14 @@ def get_location_from_pincode(pincode: str) -> dict | None:
                     village = po.get("Name", "").strip()
                     # Use Division or District as Municipality fallback
                     municipality = po.get("Division", district).strip()
-                    
+
                     # Normalize state and district names to match standard options exactly
                     state_clean = state.lower()
                     state_normalized = STATE_MAPPING.get(state_clean, state)
-                    
+
                     district_clean = district.lower()
                     district_normalized = DISTRICT_MAPPING.get(district_clean, district)
-                    
+
                     return {
                         "state": state_normalized,
                         "district": district_normalized,
@@ -358,7 +359,7 @@ def get_location_from_pincode(pincode: str) -> dict | None:
     except Exception:
         # Failsafe: return None to gracefully fallback to manual user input
         pass
-        
+
     return None
 
 

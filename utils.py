@@ -161,8 +161,10 @@ def get_env_var(key: str, default: str = "", required: bool = False) -> str:
     return value
 
 
+import html
+
 def create_badge(label: str, color: str = "blue", icon: str = "✓") -> str:
-    """Create an HTML badge."""
+    """Create an HTML badge safely escaped."""
     color_map = {
         "blue": "#3b82f6",
         "green": "#10b981",
@@ -172,4 +174,6 @@ def create_badge(label: str, color: str = "blue", icon: str = "✓") -> str:
         "gray": "#6b7280",
     }
     bg_color = color_map.get(color, color_map["blue"])
-    return f'<span style="background-color: {bg_color}; color: white; padding: 4px 8px; border-radius: 4px; font-size: 12px;"><strong>{icon} {label}</strong></span>'
+    escaped_label = html.escape(str(label))
+    escaped_icon = html.escape(str(icon))
+    return f'<span style="background-color: {bg_color}; color: white; padding: 4px 8px; border-radius: 4px; font-size: 12px;"><strong>{escaped_icon} {escaped_label}</strong></span>'

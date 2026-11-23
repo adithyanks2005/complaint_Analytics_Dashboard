@@ -4,16 +4,9 @@ Uses a temporary SQLite database to keep tests isolated.
 """
 from __future__ import annotations
 
+import sys
 import os
-import tempfile
 import pytest
-
-# Point the DB at a temp file before importing the module
-_tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
-_tmp.close()
-os.environ.setdefault("TEST_DB_PATH", _tmp.name)
-
-import sys, os
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 import backend.database as db
 

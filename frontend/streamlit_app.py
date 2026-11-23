@@ -8,6 +8,8 @@ from __future__ import annotations
 import sys
 import re
 import uuid
+import html
+import hmac
 from datetime import date
 from pathlib import Path
 
@@ -1257,7 +1259,7 @@ with st.sidebar:
         next_clicked = st.button("Next", use_container_width=True)
 
         if next_clicked:
-            if uid.strip() == ADMIN_USERNAME:
+            if hmac.compare_digest(uid.strip().lower(), ADMIN_USERNAME.lower()):
                 st.session_state.login_uid_input = uid.strip()
                 st.session_state.login_step = 2
                 st.rerun()
@@ -1269,12 +1271,13 @@ with st.sidebar:
             st.rerun()
 
     elif st.session_state.login_step == 2:
-        st.markdown(f"""<div class="sidebar-title"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M6 21v-2a6 6 0 0 1 12 0v2"/></svg><span>Hi, {st.session_state.login_uid_input}</span></div>""", unsafe_allow_html=True)
+        safe_uid = html.escape(st.session_state.login_uid_input)
+        st.markdown(f"""<div class="sidebar-title"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M6 21v-2a6 6 0 0 1 12 0v2"/></svg><span>Hi, {safe_uid}</span></div>""", unsafe_allow_html=True)
         pwd = st.text_input("Password", type="password", placeholder="Enter Password", key="pwd_field", label_visibility="collapsed")
         login_clicked = st.button("Login", use_container_width=True)
 
         if login_clicked:
-            if pwd == ADMIN_PASSWORD:
+            if hmac.compare_digest(pwd, ADMIN_PASSWORD):
                 st.session_state.is_admin    = True
                 st.session_state.login_step  = 0
                 st.session_state.drawer_open = True
@@ -1368,32 +1371,6 @@ with main_col:
 </div>
 """, unsafe_allow_html=True)
 
-    # Inject JS to show browser's local time (updates every second) using an onerror handler
-    st.markdown("""
-<img src="x" onerror="
-  (function() {
-    function updateClock() {
-      var clock = document.getElementById('live-clock');
-      if (clock) {
-        var now = new Date();
-        var months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-        var month = months[now.getMonth()];
-        var day = String(now.getDate()).padStart(2, '0');
-        var year = now.getFullYear();
-        var hours = String(now.getHours()).padStart(2, '0');
-        var minutes = String(now.getMinutes()).padStart(2, '0');
-        var seconds = String(now.getSeconds()).padStart(2, '0');
-        clock.textContent = month + ' ' + day + ', ' + year + ' • ' + hours + ':' + minutes + ':' + seconds;
-      }
-    }
-    updateClock();
-    if (window.liveClockInterval) {
-      clearInterval(window.liveClockInterval);
-    }
-    window.liveClockInterval = setInterval(updateClock, 1000);
-  })()
-" style="display:none;"/>
-""", unsafe_allow_html=True)
 
     components.html("""
 <script>
@@ -1655,9 +1632,20 @@ with main_col:
                 st.error("Please attach an image (take a photo or upload a file) before submitting")
             elif image_mode == "Take photo" and not photo_verified:
                 st.error("Verify the photo before uploading it")
+            elif image_mode == "Upload file" and not photo_verified:
+                st.error("Verify the image before uploading it")
             elif len(final_desc) < 10:
-                st.error("Description too short")
+                st.error("Description too short (minimum 10 characters required)")
             else:
+                if image_file:
+                    is_valid_img, img_err = validate_file_upload(
+                        image_file,
+                        allowed_extensions=["jpg", "jpeg", "png", "webp"],
+                        max_size_mb=float(_CONFIG.get("MAX_UPLOAD_SIZE_MB", 10))
+                    )
+                    if not is_valid_img:
+                        st.error(img_err)
+                        return
                 try:
                     image_path = save_uploaded_image(image_file, new_id.strip())
                     created = insert_complaint({
@@ -1719,7 +1707,7 @@ with main_col:
             if receipt.get("image_path"):
                 image_file = PROJECT_ROOT / str(receipt["image_path"])
                 if image_file.exists():
-                    st.image(str(image_file), caption="Attached image", use_column_width=True)
+                    st.image(str(image_file), caption="Attached image", use_container_width=True)
             st.download_button(
                 "Download Receipt",
                 data=build_receipt(receipt).encode("utf-8"),
@@ -1802,7 +1790,7 @@ with main_col:
                 )
             if camera_file:
                 col1, col2 = st.columns([2, 1])
-                col1.image(camera_file, caption="Photo Preview", use_column_width=True)
+                col1.image(camera_file, caption="Photo Preview", use_container_width=True)
                 photo_verified = col2.checkbox(
                     "✓ I verify this photo is accurate and relevant to my complaint",
                     key=f"verify_camera_f_{st.session_state.form_key_f}",
@@ -1818,7 +1806,7 @@ with main_col:
             )
             if uploaded_file:
                 col1, col2 = st.columns([2, 1])
-                col1.image(uploaded_file, caption="Image Preview", use_column_width=True)
+                col1.image(uploaded_file, caption="Image Preview", use_container_width=True)
                 col2.success(f"File: {uploaded_file.name}")
                 photo_verified = col2.checkbox(
                     "✓ I verify this image is accurate and relevant to my complaint",
@@ -1844,8 +1832,6 @@ with main_col:
 
             if st.form_submit_button("Submit Complaint"):
                 handle_complaint_submission()
-                # Show confirmation to the user
-                st.success("✅ Your complaint has been recorded. We will notify you via the provided contact method.")
             
             
 

@@ -5,7 +5,7 @@ from datetime import date
 from io import StringIO
 from pathlib import Path
 import re
-from typing import Annotated, Literal, Optional
+from typing import Literal, Optional
 
 from fastapi import FastAPI, HTTPException, Query, status
 from fastapi.middleware.cors import CORSMiddleware
@@ -120,6 +120,7 @@ class ComplaintCreateInput(BaseModel):
                 raise ValueError("description must be at least 10 non-whitespace characters")
         return v
 
+
 # Keep original ComplaintCreate for internal use if needed (optional)
 class ComplaintCreate(ComplaintCreateInput):
     pass
@@ -185,7 +186,6 @@ class ComplaintUpdate(BaseModel):
             if len(v) < 10:
                 raise ValueError("description must be at least 10 non-whitespace characters")
         return v
-
 
 
 def filtered_data(

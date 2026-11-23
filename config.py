@@ -13,7 +13,7 @@ import streamlit as st
 from dotenv import load_dotenv
 
 # Load environment variables
-_env_path = Path(__file__).resolve().parent.parent / ".env"
+_env_path = Path(__file__).resolve().parent / ".env"
 if _env_path.exists():
     load_dotenv(_env_path)
 
